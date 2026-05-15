@@ -1,0 +1,48 @@
+# High-Performance VDI Architecture via PCIe Hardware Passthrough
+
+## Executive Summary
+Architected and provisioned a High-Performance Virtual Desktop Infrastructure (VDI) utilizing VMware VMDirectPath I/O (PCIe Passthrough). Successfully detached a physical NVIDIA RTX 3080 GPU from the bare-metal ESXi 7.0 host and assigned dedicated hardware access to a Windows 11 virtual machine. This deployment establishes a high-compute baseline for security operations, log review, and endpoint telemetry testing.
+
+## Security Operations Relevance
+This deployment supports the broader Enterprise Systems Architecture Lab by providing a high-performance, isolated Windows workstation. This asset serves as a controlled environment for endpoint security tooling testing, log review, and administrative simulation. 
+
+The project demonstrates hands-on experience with bare-metal virtualization, isolated lab management, root-cause analysis during system failure, and the critical practice of maintaining remote-access failsafes during risky infrastructure upgrades. It reinforces the principle of separating isolated lab access from production-level management layers.
+
+## Hardware & Software Stack
+* **Hypervisor:** VMware vSphere ESXi 7.0U2
+* **Virtual Machine:** Windows 11 (24H2), 8 vCPUs, 16GB RAM (100% Reserved/Locked)
+* **Hardware Accelerator:** NVIDIA RTX 3080 & NVIDIA HD Audio Controller
+* **Remote Management:** RustDesk (Restricted to lab management subnet)
+* **Dependencies:** DirectX End-User Runtime
+
+## Deployment Phases
+
+### 1. VM Provisioning & Memory Allocation
+* Provisioned standard VDI instance utilizing Thick Provisioning (Lazily Zeroed) on local NVMe storage to eliminate disk stun events.
+* Enforced a 100% guest memory reservation policy (Locked RAM) to satisfy PCIe passthrough hypervisor requirements and maintain host stability.
+* Executed PCIe passthrough assignment, mapping the physical RTX 3080 directly to the VM's hardware profile to enable hardware acceleration.
+
+### 2. Pre-Boot Configuration & Windows Installation Preparation
+* Managed UEFI boot timing issues by forcing virtual BIOS intervention to reliably boot from the installation media.
+* Used the Windows Preinstallation Environment (WinPE) CLI to apply lab-specific installation settings required for the virtualized hardware environment.
+* Prepared the Windows 11 installation for offline local-account provisioning and compatibility with the ESXi-based lab configuration.
+
+### 3. Offline OOBE and Local Administrator Provisioning
+* Temporarily disabled network connectivity via CLI during the OOBE phase to complete local account setup for the isolated lab environment.
+* Provisioned a local administrative account for controlled lab management and initial baseline system configuration.
+* Restored network connectivity strictly after baseline setup and remote-management safeguards were actively in place.
+
+### 4. Driver Initialization & Failsafe Management
+* Pre-staged RustDesk remote desktop services over the standard VMware SVGA display output to ensure persistent management access prior to hardware changes.
+* Installed native NVIDIA drivers and DirectX packages, successfully handing off primary display rendering to the physical GPU without losing host-level management connectivity.
+
+## Obstacles & Engineering Solutions
+
+* **Challenge:** Initial deployment utilizing Windows Server 2019 resulted in severe graphic artifacting (2-5 FPS).
+* **Root Cause:** Windows Server 2019 demonstrated poor compatibility with the consumer NVIDIA driver stack in this specific hardware passthrough configuration. 
+* **Solution:** Pivoted the VDI underlying OS to the Windows 11 Pro/Enterprise kernel, immediately resolving the driver signature blocks and establishing a stable endpoint.
+* **Challenge:** The anticipated "Display Trap" where Windows switches output from the virtual console to the physical GPU upon driver installation, potentially severing administrative console access.
+* **Solution:** Mitigated operational risk by installing and configuring third-party remote access tools over the virtualized display *prior* to executing the GPU driver handoff. Remote access was strictly restricted to the lab network and utilized as a temporary administrative failsafe during the driver transition.
+
+## Roadmap & Future Integrations
+* **Automated Provisioning:** Transitioning this manual OOBE workflow into an automated deployment pipeline utilizing Microsoft Intune (MDM) or SCCM for zero-touch enterprise OS enrollment and standardized endpoint security policy enforcement.
