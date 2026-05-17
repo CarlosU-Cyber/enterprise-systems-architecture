@@ -71,4 +71,4 @@ To maintain an audit trail of configuration changes, troubleshooting methods, va
 * **Resolution:** Confirmed that the artifacts were limited to remote-stream compression. Direct physical output from the RTX 3080 rendered correctly and confirmed successful GPU passthrough operation.
 * **Result:** Hardware-accelerated VDI deployment validated successfully.
 * **Operational Value:** Demonstrated structured troubleshooting, physical-layer validation, and separation of remote-access display artifacts from actual endpoint performance issues.
-![Physical Output Validation - Benchmark Executing via GPU Passthrough](images/physical-output-validation.png)
+![Physical Output Validation - Benchmark Executing via GPU Passthrough](images/physical-output-validation.jpeg)
